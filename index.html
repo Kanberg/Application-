@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Super German — Single-file No-JS App</title>
+  <style>
+    /* RESET & BASICS */
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#60a5fa; --glass: rgba(255,255,255,0.03);
+      --radius:14px; --gap:18px; --maxw:1100px; --fw:380;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#e6eef6;background:linear-gradient(180deg,var(--bg),#071029);}
+    a{color:inherit;text-decoration:none}
+    .wrap{max-width:var(--maxw);margin:28px auto;padding:20px}
+
+    header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    header h1{font-size:1.5rem;margin:0}
+    header p{margin:0;color:var(--muted);font-size:0.9rem}
+
+    /* NAV */
+    nav{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+    nav a{padding:8px 12px;border-radius:10px;background:var(--glass);backdrop-filter:blur(6px);font-size:0.9rem}
+
+    /* LAYOUT */
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:var(--gap)}
+    @media (max-width:920px){.grid{grid-template-columns:1fr}.sidebar{order:-1}}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:var(--radius);box-shadow:0 6px 30px rgba(2,6,23,0.6);}
+
+    /* LESSONS */
+    .lesson-list{display:grid;gap:14px}
+    .lesson{padding:12px;border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,0.01),transparent);display:flex;justify-content:space-between;align-items:center}
+    .lesson small{color:var(--muted)}
+
+    /* FLASHCARDS (no-js) */
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+    .card-flip{perspective:1200px}
+    .card-flip input{display:none}
+    .card-flip label{display:block;cursor:pointer;border-radius:12px;padding:18px;min-height:120px;background:linear-gradient(180deg,#082033, #0b2436);position:relative;transform-style:preserve-3d;transition:transform .6s}
+    .card-flip label .front,.card-flip label .back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;backface-visibility:hidden;border-radius:12px}
+    .card-flip label .back{transform:rotateY(180deg);background:linear-gradient(180deg,#072a17,#0b3626)}
+    .card-flip input:checked + label{transform:rotateY(180deg)}
+    .card-flip .word{font-size:1.1rem;font-weight:700}
+    .card-flip .trans{color:var(--muted);font-size:0.95rem}
+
+    /* QUIZ USING RADIOS */
+    .quiz .q{margin-bottom:16px}
+    .options{display:grid;gap:8px}
+    .options input{display:none}
+    .option{padding:10px;border-radius:10px;background:var(--glass);cursor:pointer}
+    /* show result: when the radio (correct) is :checked, reveal .explain inside sibling */
+    .options input:checked + .option{outline:2px solid rgba(96,165,250,0.25)}
+    .options input.correct:checked + .option{box-shadow:0 8px 30px rgba(64,196,255,0.06);border:1px solid rgba(96,165,250,0.2)}
+    .result{display:none;margin-top:8px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);color:var(--muted)}
+    /* reveal specific results by using :checked on radio + adjacent sibling .result via general sibling - requires structure */
+    .options input:checked ~ .result{display:block}
+
+    /* SIDEBAR */
+    .sidebar .box{margin-bottom:14px}
+    .progress{height:10px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;width:55%;background:linear-gradient(90deg,var(--accent),#7dd3fc)}
+
+    /* DARK MODE TOGGLE */
+    .theme-toggle{margin-left:auto;display:flex;align-items:center;gap:8px}
+    #darkmode{display:none}
+    #darkmode:checked ~ *{ --bg:#f7f9fc; --card:#ffffff; --muted:#4b5563; --accent:#2563eb; color:#0b1220}
+
+    /* FOOTER */
+    footer{margin-top:28px;color:var(--muted);font-size:0.85rem;text-align:center}
+
+    /* Accessibility tweaks */
+    label:focus{outline:2px dashed rgba(96,165,250,0.25);outline-offset:3px}
+
+    /* print */
+    @media print{nav, .theme-toggle, .sidebar {display:none} body{background:white;color:black}}
+  </style>
+</head>
+<body>
+  <input id="darkmode" type="checkbox" hidden>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Super German — Учебное приложение (No‑JS)</h1>
+        <p>Интерактивные карточки, быстрые тесты и краткие уроки — всё в одном HTML файле.</p>
+      </div>
+      <div class="theme-toggle">
+        <label for="darkmode" title="Toggle light/dark">🌓</label>
+      </div>
+    </header>
+
+    <nav>
+      <a href="#lessons">Уроки</a>
+      <a href="#flashcards">Карточки</a>
+      <a href="#quiz">Тест</a>
+      <a href="#grammar">Грамматика</a>
+      <a href="#cheatsheet">Шпаргалка</a>
+    </nav>
+
+    <div class="grid">
+      <main>
+        <!-- LESSONS -->
+        <section id="lessons" class="card">
+          <h2>Короткие уроки</h2>
+          <div class="lesson-list">
+            <article class="lesson">
+              <div>
+                <strong>Урок 1 — Приветствия</strong>
+                <div><small>Учим: Hallo, Guten Morgen, Tschüss</small></div>
+              </div>
+              <div><a href="#flashcards">Практиковать ▶</a></div>
+            </article>
+            <article class="lesson">
+              <div>
+                <strong>Урок 2 — Основные глаголы</strong>
+                <div><small>sein, haben, gehen, kommen</small></div>
+              </div>
+              <div><a href="#quiz">Тест ▶</a></div>
+            </article>
+            <article class="lesson">
+              <div>
+                <strong>Урок 3 — Вопросы</strong>
+                <div><small>Wie? Was? Wo? Warum?</small></div>
+              </div>
+              <div><a href="#grammar">Читать ▶</a></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- FLASHCARDS -->
+        <section id="flashcards" class="card" style="margin-top:18px">
+          <h2>Флеш-карточки</h2>
+          <p>Нажмите карточку чтобы перевернуть. Используется только HTML + CSS.</p>
+          <div class="cards" aria-live="polite">
+
+            <div class="card-flip">
+              <input id="c1" type="checkbox">
+              <label for="c1">
+                <div class="front">
+                  <div>
+                    <div class="word">Hallo</div>
+                    <div class="trans">Привет</div>
+                  </div>
+                </div>
+                <div class="back">
+                  <div>
+                    <div style="font-weight:700">Hallo!</div>
+                    <div class="trans">Используется как "Привет" — неформально</div>
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <div class="card-flip">
+              <input id="c2" type="checkbox">
+              <label for="c2">
+                <div class="front"><div><div class="word">Guten Morgen</div><div class="trans">Доброе утро</div></div></div>
+                <div class="back"><div><div style="font-weight:700">Guten Morgen</div><div class="trans">Формальное утреннее приветствие</div></div></div>
+              </label>
+            </div>
+
+            <div class="card-flip">
+              <input id="c3" type="checkbox">
+              <label for="c3">
+                <div class="front"><div><div class="word">Danke</div><div class="trans">Спасибо</div></div></div>
+                <div class="back"><div><div style="font-weight:700">Danke schön / Vielen Dank</div><div class="trans">Более вежливые варианты</div></div></div>
+              </label>
+            </div>
+
+            <!-- add more cards as needed -->
+          </div>
+        </section>
+
+        <!-- QUIZ -->
+        <section id="quiz" class="card" style="margin-top:18px">
+          <h2>Краткий тест — выберите правильный перевод</h2>
+          <form class="quiz" onsubmit="return false;">
+            <div class="q">
+              <div><strong>1) Что означает "Haus"?</strong></div>
+              <div class="options">
+                <input type="radio" id="q1a" name="q1">
+                <label class="option" for="q1a">a) Книга</label>
+
+                <input type="radio" id="q1b" name="q1" class="correct">
+                <label class="option" for="q1b">b) Дом</label>
+
+                <input type="radio" id="q1c" name="q1">
+                <label class="option" for="q1c">c) Машина</label>
+
+                <div class="result">Правильный ответ: <strong>Дом</strong>. Haus = дом.</div>
+              </div>
+            </div>
+
+            <div class="q">
+              <div><strong>2) Что значит "Ich heiße"?</strong></div>
+              <div class="options">
+                <input type="radio" id="q2a" name="q2" class="correct">
+                <label class="option" for="q2a">a) Меня зовут</label>
+
+                <input type="radio" id="q2b" name="q2">
+                <label class="option" for="q2b">b) Я из</label>
+
+                <input type="radio" id="q2c" name="q2">
+                <label class="option" for="q2c">c) Я живу</label>
+
+                <div class="result">Правильно — "Меня зовут". Часто используется при знакомстве.</div>
+              </div>
+            </div>
+
+            <div style="margin-top:6px"><small class="muted">Подсказка: выберите вариант — и ниже появится короткое объяснение.</small></div>
+          </form>
+        </section>
+
+        <!-- GRAMMAR -->
+        <section id="grammar" class="card" style="margin-top:18px">
+          <h2>Быстрая грамматика</h2>
+          <p><strong>Артикли (определённые):</strong> der (м.), die (ж.), das (с.)</p>
+          <p><strong>Пример:</strong> der Mann — мужчина. die Frau — женщина. das Kind — ребёнок.</p>
+
+          <details>
+            <summary>Спряжение глагола <em>sein</em> (быстро)</summary>
+            <ul>
+              <li>ich bin — я есть</li>
+              <li>du bist — ты есть</li>
+              <li>er/sie/es ist — он/она/оно есть</li>
+              <li>wir sind, ihr seid, sie sind</li>
+            </ul>
+          </details>
+        </section>
+
+        <!-- CHEATSHEET -->
+        <section id="cheatsheet" class="card" style="margin-top:18px;margin-bottom:18px">
+          <h2>Шпаргалка — полезные слова</h2>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            <div class="card" style="padding:10px">Hallo — Привет</div>
+            <div class="card" style="padding:10px">Bitte — Пожалуйста</div>
+            <div class="card" style="padding:10px">Entschuldigung — Извините</div>
+            <div class="card" style="padding:10px">Ja — Да</div>
+            <div class="card" style="padding:10px">Nein — Нет</div>
+            <div class="card" style="padding:10px">Vielleicht — Возможно</div>
+          </div>
+        </section>
+      </main>
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="card box">
+          <h3>Прогресс</h3>
+          <p class="muted">Оценочный прогресс (статичен — no‑js)</p>
+          <div class="progress" aria-hidden="true"><i></i></div>
+          <p style="margin-top:8px"><small>55% выучено</small></p>
+        </div>
+
+        <div class="card box">
+          <h3>Советы</h3>
+          <ul style="margin:0;padding-left:18px;color:var(--muted)">
+            <li>Повторяйте карточки вслух.</li>
+            <li>Создавайте собственные карточки (скопируйте HTML и правьте текст).</li>
+            <li>Распечатывайте разделы как шпаргалку.</li>
+          </ul>
+        </div>
+
+        <div class="card box">
+          <h3>Настройки</h3>
+          <p style="margin:0"><small>В этом файле нет JavaScript — всё работает на HTML + CSS.</small></p>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Сделано с ♥ — Вы можете скопировать/сохранить этот HTML-файл и открывать офлайн.
+    </footer>
+  </div>
+</body>
+</html>
